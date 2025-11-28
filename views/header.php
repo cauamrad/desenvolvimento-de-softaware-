@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-<title>Sistema</title>
+<title>Sistema de Projetos</title>
 </head>
 <body>
 <hr>
