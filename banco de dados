@@ -1,0 +1,127 @@
+-- Banco e charset
+CREATE DATABASE IF NOT EXISTS biblioteca_a2 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE biblioteca_a2;
+
+-- Tabela users (autenticação)
+CREATE TABLE users (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  username VARCHAR(60) NOT NULL UNIQUE,
+  email VARCHAR(180) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  role ENUM('admin','bibliotecario','leitor') NOT NULL DEFAULT 'leitor',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- Tabela publishers (editoras)
+CREATE TABLE publishers (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(150) NOT NULL,
+  country VARCHAR(80),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- Tabela categories
+CREATE TABLE categories (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL UNIQUE,
+  description TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- Tabela authors
+CREATE TABLE authors (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  first_name VARCHAR(80) NOT NULL,
+  last_name VARCHAR(120) NOT NULL,
+  bio TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_author_name (first_name, last_name)
+) ENGINE=InnoDB;
+
+-- Tabela books
+CREATE TABLE books (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(300) NOT NULL,
+  isbn VARCHAR(20) UNIQUE,
+  publisher_id INT,
+  category_id INT,
+  year_year SMALLINT,
+  total_copies INT NOT NULL DEFAULT 1,
+  available_copies INT NOT NULL DEFAULT 1,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (publisher_id) REFERENCES publishers(id) ON DELETE SET NULL,
+  FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL,
+  INDEX idx_title (title)
+) ENGINE=InnoDB;
+
+-- Associação many-to-many book_authors
+CREATE TABLE book_authors (
+  book_id INT NOT NULL,
+  author_id INT NOT NULL,
+  PRIMARY KEY (book_id, author_id),
+  FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE,
+  FOREIGN KEY (author_id) REFERENCES authors(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- Tabela loans (empréstimos)
+CREATE TABLE loans (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  book_id INT NOT NULL,
+  loan_date DATE NOT NULL,
+  due_date DATE NOT NULL,
+  return_date DATE DEFAULT NULL,
+  status ENUM('emprestado','devolvido','atrasado') NOT NULL DEFAULT 'emprestado',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE,
+  INDEX idx_user (user_id),
+  INDEX idx_book (book_id),
+  INDEX idx_status (status)
+) ENGINE=InnoDB;
+-- Users (passwords devem ser geradas com password_hash em PHP;
+-- aqui usamos placeholders: insira hashes reais gerados por PHP)
+INSERT INTO users (username, email, password_hash, role) VALUES
+('admin','admin@biblio.local','$2y$10$EXEMPLO_HASH_ADMIN','admin'),
+('maria','maria@biblio.local','$2y$10$EXEMPLO_HASH_MARIA','bibliotecario'),
+('joao','joao@biblio.local','$2y$10$EXEMPLO_HASH_JOAO','leitor');
+
+-- Publishers
+INSERT INTO publishers (name, country) VALUES
+('Editora Abril','Brasil'),
+('Penguin Random House','Estados Unidos'),
+('Companhia das Letras','Brasil');
+
+-- Categories
+INSERT INTO categories (name, description) VALUES
+('Informática','Livros sobre computação e TI'),
+('Ficção','Romances, contos e literatura geral'),
+('Ciências','Ciências em geral, acadêmico');
+
+-- Authors
+INSERT INTO authors (first_name, last_name, bio) VALUES
+('Robert','Martin','Autor de livros sobre engenharia de software.'),
+('George','Orwell','Autor de 1984 e A Revolução dos Bichos.'),
+('J.K.','Rowling','Autora da série Harry Potter.');
+
+-- Books
+INSERT INTO books (title, isbn, publisher_id, category_id, year_year, total_copies, available_copies) VALUES
+('Clean Code: A Handbook of Agile Software Craftsmanship','9780132350884',2,1,2008,3,3),
+('1984','9780451524935',2,2,1949,4,4),
+('Harry Potter and the Sorcerer''s Stone','9780439554930',3,2,1997,5,5);
+
+-- book_authors
+INSERT INTO book_authors (book_id, author_id) VALUES
+(1,1), -- Clean Code -> Robert Martin
+(2,2), -- 1984 -> George Orwell
+(3,3); -- Harry Potter -> J.K. Rowling
+
+-- Loans (exemplos)
+INSERT INTO loans (user_id, book_id, loan_date, due_date, return_date, status) VALUES
+(3,1,'2025-11-01','2025-11-15',NULL,'emprestado'),
+(3,2,'2025-10-01','2025-10-15','2025-10-12','devolvido');
+
+
+
+
+
